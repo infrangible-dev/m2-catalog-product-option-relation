@@ -1,11 +1,17 @@
 {
     "name": "infrangible/m2-catalog-product-option-relation",
-    "description": "Infrangible Magento 2 Catalog Product Option Relation",
+    "description": "Define dependencies between custom option values: values become available, unavailable or hidden depending on what the shopper selected in another option.",
     "type": "magento2-module",
     "version": "1.0.3",
     "license": "MIT",
     "keywords": [
-        "Magento"
+        "Magento",
+        "Magento 2",
+        "Adobe Commerce",
+        "Product options",
+        "dependent custom options",
+        "conditional product options",
+        "option dependencies"
     ],
     "homepage": "https://github.com/infrangible-dev/m2-catalog-product-option-relation",
     "authors": [
