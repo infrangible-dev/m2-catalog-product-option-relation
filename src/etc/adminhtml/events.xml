@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <!-- Magento adds products to orders in the admin with this mode if the other one rejects them -->
+    <event name="catalog_product_type_prepare_lite_options">
+        <observer name="infrangible_catalog_product_option_relation"
+                  instance="Infrangible\CatalogProductOptionRelation\Observer\CatalogProductTypePrepareOptions"/>
+    </event>
+</config>

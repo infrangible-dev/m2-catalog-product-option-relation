@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0
+
+### Changed
+
+- The cart rejects combinations of option values that the relations do not allow. Until now, only the product page
+  applied the relations, so other ways to add products could still order such combinations. This also affects the REST
+  and GraphQL APIs, orders in the admin and reorders: check connected systems and apps that add products with options.
+  Products that are already in a cart are not checked again.
+
 ## 2.0.0
 
 ### Breaking changes

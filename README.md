@@ -19,6 +19,8 @@ hidden depending on what the shopper selected in another option.
 - Relations can depend on each other: if a value is deselected, the options that depend on it are updated as well.
 - Works with drop-downs, multiple selects, radio buttons and checkboxes.
 - Relations are saved per website, and can be switched off.
+- The cart rejects combinations that the relations do not allow, also from the APIs of Magento, orders in the admin and
+  reorders.
 - Copying a product also copies its relations.
 
 ## Configuration
@@ -34,8 +36,11 @@ hidden depending on what the shopper selected in another option.
 
 ## Good to know
 
-The relations are applied on the product page. The cart does not check them, so other ways to add products, for example
-the APIs of Magento, can still add combinations that the product page does not offer.
+- The cart uses the same rules as the product page. If an app or a connected system adds a combination that is not
+  allowed, Magento rejects it with a message that names the option and the value.
+- Products that are already in a cart are not checked again until the shopper changes their options.
+- If an option is required, make sure that each allowed selection leaves at least one of its values available. Otherwise
+  the product cannot be ordered, because Magento demands a value.
 
 ## Requirements
 
