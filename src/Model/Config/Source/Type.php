@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionRelation\Model\Config\Source;
 
 use Magento\Framework\Data\OptionSourceInterface;
+use Magento\Framework\Phrase;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * The types of relations.
  */
 class Type implements OptionSourceInterface
 {
@@ -18,22 +23,36 @@ class Type implements OptionSourceInterface
     public const ALLOW_HIDE = 3;
     public const PROHIBIT_HIDE = 4;
 
+    /**
+     * Returns the types for form fields.
+     *
+     * @return array
+     * @phpstan-return array<int, array{value: int, label: Phrase}>
+     */
     public function toOptionArray(): array
     {
-        return [
-            ['value' => static::ALLOW, 'label' => __('Allow')],
-            ['value' => static::ALLOW_HIDE, 'label' => __('Allow & Hide')],
-            ['value' => static::PROHIBIT, 'label' => __('Prohibit')],
-            ['value' => static::PROHIBIT_HIDE, 'label' => __('Prohibit & Hide')]
-        ];
+        $options = [];
+
+        foreach ($this->toOptions() as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label];
+        }
+
+        return $options;
     }
 
+    /**
+     * Returns the labels of the types.
+     *
+     * @return array
+     * @phpstan-return array<int, Phrase>
+     */
     public function toOptions(): array
     {
-        return [static::ALLOW    => __('Allow'),
-                static::ALLOW_HIDE => __('Allow & Hide'),
-                static::PROHIBIT => __('Prohibit'),
-                static::PROHIBIT_HIDE => __('Prohibit & Hide')
+        return [
+            self::ALLOW         => __('Allow'),
+            self::ALLOW_HIDE    => __('Allow & Hide'),
+            self::PROHIBIT      => __('Prohibit'),
+            self::PROHIBIT_HIDE => __('Prohibit & Hide')
         ];
     }
 }

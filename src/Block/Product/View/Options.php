@@ -2,124 +2,77 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionRelation\Block\Product\View;
 
-use FeWeDev\Base\Arrays;
+use Exception;
 use FeWeDev\Base\Json;
 use FeWeDev\Base\Variables;
 use Infrangible\CatalogProductOptionRelation\Helper\Data;
+use Infrangible\CatalogProductOptionRelation\Model\RelationConfig;
 use Infrangible\Core\Helper\Registry;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\View\Element\Template;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Starts the script for the relations on the product page.
  */
 class Options extends Template
 {
-    /** @var Registry */
-    protected $registryHelper;
-
-    /** @var Json */
-    protected $json;
-
-    /** @var Data */
-    protected $relationHelper;
-
-    /** @var Arrays */
-    protected $arrays;
-
-    /** @var Variables */
-    protected $variables;
-
-    /*** @var Product */
-    private $product;
-
+    /**
+     * @param Template\Context $context
+     * @param Registry $registryHelper
+     * @param Json $json
+     * @param Data $relationHelper
+     * @param RelationConfig $relationConfig
+     * @param Variables $variables
+     * @param array $data
+     *
+     * @phpstan-param array<string, mixed> $data
+     */
     public function __construct(
         Template\Context $context,
-        Registry $registryHelper,
-        Json $json,
-        Data $relationHelper,
-        Arrays $arrays,
-        Variables $variables,
+        protected Registry $registryHelper,
+        protected Json $json,
+        protected Data $relationHelper,
+        protected RelationConfig $relationConfig,
+        protected Variables $variables,
         array $data = []
     ) {
-        parent::__construct(
-            $context,
-            $data
-        );
-
-        $this->registryHelper = $registryHelper;
-        $this->json = $json;
-        $this->relationHelper = $relationHelper;
-        $this->arrays = $arrays;
-        $this->variables = $variables;
+        parent::__construct($context, $data);
     }
 
-    public function getProduct(): Product
-    {
-        if (! $this->product) {
-            $this->product = $this->registryHelper->registry('current_product');
-
-            if (! $this->product) {
-                throw new \LogicException('Product is not defined');
-            }
-        }
-
-        return $this->product;
-    }
-
-    public function getOptions(): array
-    {
-        return $this->getProduct()->getOptions();
-    }
-
+    /**
+     * Returns the relations of the current product as JSON, or an empty text without any.
+     *
+     * @return string
+     */
     public function getJsonConfig(): string
     {
+        $product = $this->registryHelper->registry('current_product');
+
+        if (! $product instanceof Product) {
+            return '';
+        }
+
         try {
-            $productId = $this->variables->intValue($this->getProduct()->getId());
-        } catch (\Exception $exception) {
-            return '{}';
-        }
-
-        $relations = $this->relationHelper->getProductRelations($productId);
-
-        $config = [];
-
-        foreach ($relations as $relation) {
-            $sourceProductOptionId = $relation->getSourceProductOptionId();
-            $sourceProductOptionValueId = $relation->getSourceProductOptionValueId();
-            $targetProductOptionId = $relation->getTargetProductOptionId();
-            $targetProductOptionValueId = $relation->getTargetProductOptionValueId();
-            $type = $relation->getType();
-
-            if ($type === '2') {
-                $config = $this->arrays->addDeepValue(
-                    $config,
-                    [
-                        $sourceProductOptionId,
-                        $sourceProductOptionValueId,
-                        $targetProductOptionId,
-                        $targetProductOptionValueId
-                    ],
-                    $type
-                );
-            }
-
-            $config = $this->arrays->addDeepValue(
-                $config,
-                [
-                    $targetProductOptionId,
-                    $targetProductOptionValueId,
-                    $sourceProductOptionId,
-                    $sourceProductOptionValueId
-                ],
-                $type
+            $relations = $this->relationHelper->getProductRelations(
+                $this->variables->intValue($product->getId()),
+                $this->variables->intValue($this->_storeManager->getStore()->getWebsiteId())
             );
-        }
 
-        return $this->json->encode($config);
+            $config = $this->relationConfig->getConfig($relations);
+
+            return $config ? (string)$this->json->encode($config) : '';
+        } catch (Exception $exception) {
+            $this->_logger->error($exception);
+
+            return '';
+        }
     }
 }

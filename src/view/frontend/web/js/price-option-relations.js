@@ -1,222 +1,201 @@
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
 define([
     'jquery',
-    'priceUtils'
+    'priceUtils',
+    'jquery-ui-modules/widget'
 ], function ($, utils) {
     'use strict';
 
-    const globalOptions = {
-        optionsSelector: '.product-custom-option',
-        optionConfig: {}
-    };
+    const ALLOW = 1,
+        PROHIBIT = 2,
+        ALLOW_HIDE = 3,
+        PROHIBIT_HIDE = 4;
 
-    $.widget('infrangible.priceOptionRelations', {
-        options: globalOptions,
-
-        _init: function initPriceOptionRelations() {
+    /**
+     * Enables, disables and hides the values of product options depending on the selected values.
+     */
+    return $.widget('infrangible.priceOptionRelations', {
+        options: {
+            optionsSelector: '.product-custom-option',
+            choiceSelector: '.field.choice',
+            priceHolderSelector: '.price-box',
+            optionConfig: {}
         },
 
+        /**
+         * Applies the relations to the initial selection and to each change of it.
+         */
         _create: function createPriceOptionRelations() {
-            const options = $(this.options.optionsSelector, this.element);
+            this.isUpdating = false;
+
+            this._on(this._getElements(), {
+                change: this.updateOptions
+            });
 
             this.updateOptions();
-
-            options.on('change', this._onOptionChanged.bind(this));
         },
 
-        _onOptionChanged: function onOptionChanged(event) {
-            const changedOption = $(event.target);
+        /**
+         * Applies the relations until no more value has to be deselected: this can affect further options.
+         */
+        updateOptions: function updateOptions() {
+            if (this.isUpdating) {
+                return;
+            }
 
-            this.updateOptions(changedOption);
+            this.isUpdating = true;
+
+            const deselected = new Set();
+            let element = this._updateElements();
+
+            while (element) {
+                deselected.add(element);
+                element = this._updateElements();
+            }
+
+            deselected.forEach(this._notify.bind(this));
+
+            this.isUpdating = false;
         },
 
-        updateOptions: function updateOptions(changedOption) {
-            const self = this;
+        /**
+         * Returns the elements of the options.
+         *
+         * @returns {jQuery}
+         */
+        _getElements: function getElements() {
+            return $(this.options.optionsSelector, this.element);
+        },
 
-            const changedOptionId = changedOption ? utils.findOptionId(changedOption[0]) : 0;
+        /**
+         * Updates all values, and stops at the first one that had to be deselected.
+         *
+         * @returns {HTMLElement|undefined} the element of the deselected value
+         */
+        _updateElements: function updateElements() {
+            const selection = this.getOptionValues();
 
-            const selectedOptions = this.getOptionValues();
+            return this._getElements().get().find((element) => {
+                const relations = this.options.optionConfig[utils.findOptionId(element)] || {},
+                    values = element.nodeName === 'SELECT' ? Array.from(element.options) : [element];
 
-            const options = $(this.options.optionsSelector, this.element);
-
-            options.each(function() {
-                const option = $(this);
-
-                const optionId = utils.findOptionId(option[0]);
-
-                if (optionId !== changedOptionId && self.options.optionConfig[optionId]) {
-                    const optionType = option.prop('type');
-
-                    const optionValue = option.val();
-
-                    switch (optionType) {
-                        case 'select-one':
-                        case 'select-multiple':
-                            option.find('option').each(function() {
-                                const value = $(this);
-
-                                if (this.value) {
-                                    if (self.options.optionConfig[optionId][this.value]) {
-                                        let allowed = true;
-                                        let hide = false;
-
-                                        const relations = self.options.optionConfig[optionId][this.value];
-
-                                        $.each(relations, function(relationOptionId, optionRelations) {
-                                            $.each(optionRelations, function(relationOptionValue, relationType) {
-                                                if (relationType === '1' || relationType === '3') {
-                                                    if (Array.isArray(selectedOptions[relationOptionId])) {
-                                                        if (selectedOptions[relationOptionId].indexOf(relationOptionValue) === -1) {
-                                                            console.debug('No match allowed: ' + selectedOptions[relationOptionId] + '!=' + relationOptionValue);
-                                                            allowed = false;
-                                                            hide = relationType === '3';
-                                                        }
-                                                    } else if (selectedOptions[relationOptionId] !== relationOptionValue) {
-                                                        console.debug('No match allowed: ' + selectedOptions[relationOptionId] + '!=' + relationOptionValue);
-                                                        allowed = false;
-                                                        hide = relationType === '3';
-                                                    }
-                                                } else if ((relationType === '2' || relationType === '4')) {
-                                                    if (Array.isArray(selectedOptions[relationOptionId])) {
-                                                        if (selectedOptions[relationOptionId].indexOf(relationOptionValue) !== -1) {
-                                                            console.debug('Match prohibited: ' + selectedOptions[relationOptionId] + '==' + relationOptionValue);
-                                                            allowed = false;
-                                                            hide = relationType === '4';
-                                                        }
-                                                    } else if (selectedOptions[relationOptionId] === relationOptionValue) {
-                                                        console.debug('Match prohibited: ' + selectedOptions[relationOptionId] + '==' + relationOptionValue);
-                                                        allowed = false;
-                                                        hide = relationType === '4';
-                                                    }
-                                                }
-                                            });
-                                        });
-
-                                        if (allowed) {
-                                            value.removeAttr('disabled');
-                                            value.show();
-                                        } else {
-                                            if (Array.isArray(optionValue)) {
-                                                const valueIndex = optionValue.indexOf(this.value);
-                                                if (valueIndex !== -1) {
-                                                    optionValue.splice(valueIndex, 1);
-                                                    option.val(optionValue);
-                                                }
-                                            } else {
-                                                if (optionValue === this.value) {
-                                                    option.val('');
-                                                }
-                                            }
-
-                                            value.attr('disabled', 'disabled');
-                                            if (hide) {
-                                                value.hide();
-                                            }
-                                        }
-                                    }
-                                }
-                            });
-                            break;
-                        case 'radio':
-                        case 'checkbox':
-                            if (this.value) {
-                                if (self.options.optionConfig[optionId][this.value]) {
-                                    let allowed = true;
-                                    let hide = false;
-
-                                    const relations = self.options.optionConfig[optionId][this.value];
-
-                                    $.each(relations, function(relationOptionId, optionRelations) {
-                                        $.each(optionRelations, function(relationOptionValue, relationType) {
-                                            if (relationType === '1' || relationType === '3') {
-                                                if (Array.isArray(selectedOptions[relationOptionId])) {
-                                                    if (selectedOptions[relationOptionId].indexOf(relationOptionValue) === -1) {
-                                                        console.debug('No match allowed: ' + selectedOptions[relationOptionId] + '!=' + relationOptionValue);
-                                                        allowed = false;
-                                                        hide = relationType === '3';
-                                                    }
-                                                } else if (selectedOptions[relationOptionId] !== relationOptionValue) {
-                                                    console.debug('No match allowed: ' + selectedOptions[relationOptionId] + '!=' + relationOptionValue);
-                                                    allowed = false;
-                                                    hide = relationType === '3';
-                                                }
-                                            } else if ((relationType === '2' || relationType === '4')) {
-                                                if (Array.isArray(selectedOptions[relationOptionId])) {
-                                                    if (selectedOptions[relationOptionId].indexOf(relationOptionValue) !== -1) {
-                                                        console.debug('Match prohibited: ' + selectedOptions[relationOptionId] + '==' + relationOptionValue);
-                                                        allowed = false;
-                                                        hide = relationType === '4';
-                                                    }
-                                                } else if (selectedOptions[relationOptionId] === relationOptionValue) {
-                                                    console.debug('Match prohibited: ' + selectedOptions[relationOptionId] + '==' + relationOptionValue);
-                                                    allowed = false;
-                                                    hide = relationType === '4';
-                                                }
-                                            }
-                                        });
-                                    });
-
-                                    if (allowed) {
-                                        option.removeAttr('disabled');
-                                        option.show();
-                                    } else {
-                                        option.prop('checked', false);
-                                        option.attr('disabled', 'disabled');
-                                        if (hide) {
-                                            option.hide();
-                                        }
-                                    }
-                                }
-                            }
-                            break;
-                    }
-                }
+                return values.some(
+                    (value) => relations[value.value] && this._updateValue(value, relations[value.value], selection)
+                );
             });
         },
 
+        /**
+         * Updates one value.
+         *
+         * @param {HTMLOptionElement|HTMLInputElement} value
+         * @param {Object} relations
+         * @param {Object} selection
+         * @returns {Boolean} whether the value had to be deselected
+         */
+        _updateValue: function updateValue(value, relations, selection) {
+            const property = value.nodeName === 'OPTION' ? 'selected' : 'checked',
+                violated = this._getViolatedTypes(relations, selection),
+                isAvailable = violated.length === 0,
+                isHidden = violated.includes(ALLOW_HIDE) || violated.includes(PROHIBIT_HIDE),
+                isDeselected = !isAvailable && value[property];
+
+            if (isDeselected) {
+                value[property] = false;
+            }
+
+            value.disabled = !isAvailable;
+            (property === 'selected' ? $(value) : $(value).closest(this.options.choiceSelector)).toggle(!isHidden);
+
+            return isDeselected;
+        },
+
+        /**
+         * Returns the types of the relations that make a value unavailable.
+         *
+         * @param {Object} relations
+         * @param {Object} selection
+         * @returns {Number[]}
+         */
+        _getViolatedTypes: function getViolatedTypes(relations, selection) {
+            const violated = [];
+
+            for (const [optionId, optionRelations] of Object.entries(relations)) {
+                const selected = selection[optionId] || [],
+                    values = Object.entries(optionRelations).map(([value, type]) => [value, Number(type)]),
+                    allowed = values.filter(([, type]) => type === ALLOW || type === ALLOW_HIDE),
+                    missing = allowed.filter(([value]) => !selected.includes(value));
+
+                values.forEach(([value, type]) => {
+                    if ((type === PROHIBIT || type === PROHIBIT_HIDE) && selected.includes(value)) {
+                        violated.push(type);
+                    }
+                });
+
+                // only one value of a single choice can be selected, so each of them is enough
+                if (missing.length > (this._isMultiple(optionId) || !allowed.length ? 0 : allowed.length - 1)) {
+                    violated.push(...missing.map(([, type]) => type));
+                }
+            }
+
+            return violated;
+        },
+
+        /**
+         * Checks whether several values of an option can be selected.
+         *
+         * @param {String} optionId
+         * @returns {Boolean}
+         */
+        _isMultiple: function isMultiple(optionId) {
+            return this._getElements().get().some(
+                (element) => String(utils.findOptionId(element)) === optionId &&
+                    ['checkbox', 'select-multiple'].includes(element.type)
+            );
+        },
+
+        /**
+         * Informs the price and other scripts about a deselected value.
+         *
+         * @param {HTMLElement} element
+         */
+        _notify: function notify(element) {
+            $(element).trigger('change');
+
+            if (element.type === 'radio') {
+                // without a selected radio button, Magento keeps the price of the last one
+                $(this.options.priceHolderSelector).trigger('updatePrice', {[element.name]: {}});
+            }
+        },
+
+        /**
+         * Returns the selected values of each option.
+         *
+         * @returns {Object}
+         */
         getOptionValues: function getOptionValues() {
-            const options = $(this.options.optionsSelector, this.element);
+            const selection = {};
 
-            const optionValues = [];
+            this._getElements().each(function () {
+                const isSelect = this.nodeName === 'SELECT';
 
-            options.each(function() {
-                const option = $(this);
-                const optionId = utils.findOptionId(option[0]);
-                const nodeName = option.prop('nodeName');
-                let optionValue = null;
-                if (nodeName === 'SELECT') {
-                    optionValue = option.val();
-                } else if (nodeName === 'INPUT') {
-                    const type = option.attr('type');
-                    if (type === 'radio') {
-                        if (option.is(':checked')) {
-                            optionValue = option.val();
-                        }
-                    } else if (type === 'checkbox') {
-                        if (option.is(':checked')) {
-                            optionValue = option.val();
-                            if (optionValues[optionId] !== undefined) {
-                                if (Array.isArray(optionValues[optionId])) {
-                                    optionValue = optionValues[optionId];
-                                } else {
-                                    optionValue = [optionValues[optionId]];
-                                }
-                                optionValue.push(option.val());
-                            }
-                        }
-                    }
-                }
-                if (optionValue) {
-                    optionValues[optionId] = optionValue;
+                if (isSelect || ['checkbox', 'radio'].includes(this.type)) {
+                    const optionId = utils.findOptionId(this),
+                        values = Array.from(isSelect ? this.selectedOptions : [this])
+                            .filter((value) => isSelect || value.checked);
+
+                    selection[optionId] = (selection[optionId] || []).concat(
+                        values.map((value) => value.value).filter(Boolean)
+                    );
                 }
             });
 
-            return optionValues;
+            return selection;
         }
     });
 });

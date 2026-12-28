@@ -2,76 +2,35 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionRelation\Block\Adminhtml\Relation\Tab;
 
 use Infrangible\BackendWidget\Block\Form\Tab;
-use Infrangible\CatalogProductOptionRelation\Model\Config\Source\Type;
+use Infrangible\CatalogProductOptionRelation\Traits\RelationFields;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * The form of a relation on the page of its product.
  */
 class Form extends Tab
 {
+    use RelationFields;
+
     /**
-     * @throws \Exception
+     * Adds the fields.
+     *
+     * @param \Magento\Framework\Data\Form $form
+     *
+     * @return void
      */
     protected function prepareFields(\Magento\Framework\Data\Form $form): void
     {
-        $fieldSet = $form->addFieldset(
-            'general',
-            ['legend' => __('General')]
-        );
+        $fieldSet = $form->addFieldset('general', ['legend' => __('General')]);
 
-        $this->addProductOptionFieldWithTypeValues(
-            $fieldSet,
-            'product_id',
-            'source_product_option_id',
-            __('Source Product Option')->render(),
-            ['source_product_option_value_id']
-        );
-
-        $this->addProductOptionTypeValueField(
-            $fieldSet,
-            'source_product_option_id',
-            'source_product_option_value_id',
-            __('Source Product Option Value')->render()
-        );
-
-        $this->addProductOptionFieldWithTypeValues(
-            $fieldSet,
-            'product_id',
-            'target_product_option_id',
-            __('Target Product Option')->render(),
-            ['target_product_option_value_id']
-        );
-
-        $this->addProductOptionTypeValueField(
-            $fieldSet,
-            'target_product_option_id',
-            'target_product_option_value_id',
-            __('Target Product Option Value')->render()
-        );
-
-        $this->addOptionsClassField(
-            $fieldSet,
-            'type',
-            __('Type')->render(),
-            Type::class,
-            Type::ALLOW
-        );
-
-        $this->addWebsiteSelectField(
-            $fieldSet,
-            'website_id'
-        );
-
-        $this->addYesNoWithDefaultField(
-            $fieldSet,
-            'active',
-            __('Active')->render(),
-            1
-        );
+        $this->addRelationFields($fieldSet);
     }
 }
