@@ -42,6 +42,12 @@ hidden depending on what the shopper selected in another option.
 - If an option is required, make sure that each allowed selection leaves at least one of its values available. Otherwise
   the product cannot be ordered, because Magento demands a value.
 
+## Hyvä
+
+For stores with a Hyvä theme, install
+[Infrangible Catalog Product Option Relation Hyvä](https://www.infrangible.dev/modules/catalog-product-option-relation-hyva)
+(`infrangible/m2-catalog-product-option-relation-hyva`) as well.
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
